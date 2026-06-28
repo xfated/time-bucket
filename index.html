@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<title>Time Bucket List — Die with Zero</title>
+<style>:root{
+  --bg:#eceae3;          /* bone */
+  --surface:#fbfbf8;     /* paper card */
+  --surface-2:#f4f3ee;
+  --ink:#232220;         /* warm near-black */
+  --ink-soft:#56524b;
+  --muted:#85807736;     /* hairline alpha */
+  --muted-line:#cfccc2;
+  --muted-text:#8a8479;
+  --accent:#b8632f;
+  --warn:#9a5a1f;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --r:10px;
+  --shadow:0 1px 2px rgba(35,34,32,.05),0 6px 20px rgba(35,34,32,.05);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+  font-size:16px;line-height:1.5;letter-spacing:.005em;
+  padding:clamp(18px,4vw,56px) 16px 64px;
+}
+.wrap{max-width:840px;margin:0 auto}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+
+/* ---------- masthead ---------- */
+.masthead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:26px}
+.kicker{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 6px}
+.title{font-family:var(--serif);font-weight:600;font-size:clamp(34px,7vw,52px);line-height:.98;margin:0;letter-spacing:-.01em}
+.title em{font-style:italic;color:var(--ink)}
+.ethos{margin:12px 0 0;max-width:48ch;color:var(--ink-soft);font-size:15px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ---------- buttons ---------- */
+.btn{
+  font-family:var(--sans);font-size:13px;font-weight:600;color:var(--ink);
+  background:var(--surface);border:1px solid var(--muted-line);border-radius:8px;
+  padding:7px 12px;cursor:pointer;transition:background .15s,border-color .15s,transform .05s;
+}
+.btn:hover{background:#fff;border-color:#b9b5aa}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent}
+.btn.add-btn{padding:7px 14px}
+.btn.danger{color:var(--warn)}
+.icon{
+  font-family:var(--sans);font-size:12px;color:var(--muted-text);background:transparent;
+  border:1px solid transparent;border-radius:6px;padding:4px 7px;cursor:pointer;
+}
+.icon:hover{color:var(--ink);background:var(--surface-2)}
+
+/* ---------- disclosure panels ---------- */
+details{
+  background:var(--surface);border:1px solid var(--muted-line);border-radius:var(--r);
+  margin-bottom:14px;overflow:hidden;
+}
+details>summary{
+  list-style:none;cursor:pointer;padding:13px 16px;font-weight:600;font-size:14px;
+  display:flex;align-items:center;gap:8px;color:var(--ink);
+}
+details>summary::-webkit-details-marker{display:none}
+details>summary::before{content:"+";font-family:var(--mono);color:var(--accent);font-weight:700}
+details[open]>summary::before{content:"\2013"}
+.panel{padding:2px 16px 18px;border-top:1px solid var(--muted-line)}
+.panel p{margin:.5em 0;color:var(--ink-soft);font-size:14.5px}
+.guide-list{margin:6px 0 0;padding:0;list-style:none;counter-reset:g}
+.guide-list li{position:relative;padding:9px 0 9px 34px;border-top:1px dashed var(--muted-line);font-size:14.5px;color:var(--ink-soft)}
+.guide-list li:first-child{border-top:0}
+.guide-list li::before{
+  counter-increment:g;content:counter(g,decimal-leading-zero);position:absolute;left:0;top:9px;
+  font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.05em;
+}
+.guide-list b{color:var(--ink);font-weight:600}
+.howto{margin-top:14px;padding-top:12px;border-top:1px solid var(--muted-line);font-size:13.5px;color:var(--muted-text)}
+.howto code{font-family:var(--mono);font-size:12px;background:var(--surface-2);padding:1px 5px;border-radius:4px;color:var(--ink)}
+
+/* ---------- setup form ---------- */
+.setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 18px;margin-top:8px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted-text);font-weight:600}
+.field input,.field select{
+  font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--muted-line);border-radius:7px;padding:8px 10px;width:100%;
+}
+.field input.num{font-family:var(--mono)}
+.field input:focus,.field select:focus,.add:focus,.edit input:focus,.edit select:focus{
+  outline:2px solid var(--accent);outline-offset:1px;border-color:transparent;background:#fff;
+}
+
+/* ---------- someday ---------- */
+.someday{
+  background:var(--surface);border:1px solid var(--muted-line);border-radius:var(--r);
+  padding:14px 16px 16px;margin:22px 0 8px;
+}
+.someday-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.someday-head h2{font-family:var(--serif);font-style:italic;font-size:22px;font-weight:600;margin:0}
+.hint{font-size:12.5px;color:var(--muted-text)}
+
+/* ---------- timeline / buckets ---------- */
+#buckets{position:relative;padding-left:30px;margin-top:8px}
+.rail{position:absolute;left:6px;top:14px;bottom:14px;width:3px;border-radius:3px;opacity:.85}
+.bucket{position:relative;margin:0 0 14px}
+.node{
+  position:absolute;left:-30px;top:6px;width:15px;height:15px;border-radius:50%;
+  box-shadow:0 0 0 4px var(--bg);
+}
+.bucket-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:2px 0 8px}
+.season{font-family:var(--serif);font-style:italic;font-weight:600;font-size:24px;margin:0;line-height:1}
+.span{font-size:12.5px;color:var(--muted-text)}
+.span .years{color:var(--ink-soft)}
+.subtotal{margin-left:auto;font-size:13px;color:var(--ink-soft);font-weight:600}
+
+/* ---------- cards ---------- */
+.cards{display:flex;flex-direction:column;gap:8px}
+.card{
+  background:var(--surface);border:1px solid var(--muted-line);border-radius:var(--r);
+  padding:11px 12px;display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow);
+  animation:rise .18s ease both;
+}
+@keyframes rise{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+.card-body{flex:1;min-width:0}
+.card-title{font-size:15.5px;font-weight:600;line-height:1.35}
+.card-note{font-size:13px;color:var(--muted-text);margin-top:2px;font-style:italic}
+.card-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--ink-soft)}
+.card-meta .who{font-weight:600;color:var(--ink)}
+.card-meta .tag{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;color:var(--muted-text)}
+.dotsep{color:var(--muted-line)}
+.warn{font-size:11px;color:var(--warn);font-weight:600;white-space:nowrap;font-family:var(--mono)}
+.card-actions{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.move{
+  font-family:var(--sans);font-size:12px;color:var(--ink-soft);background:var(--surface-2);
+  border:1px solid var(--muted-line);border-radius:6px;padding:4px 6px;max-width:172px;
+}
+
+/* ---------- edit form ---------- */
+.card.editing{display:block;border-color:var(--accent)}
+.edit{display:flex;flex-direction:column;gap:8px}
+.edit input,.edit select{
+  font-family:var(--sans);font-size:14px;color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--muted-line);border-radius:7px;padding:8px 9px;
+}
+.edit .f-title{font-size:15.5px;font-weight:600}
+.edit .num{font-family:var(--mono)}
+.edit-row{display:flex;flex-wrap:wrap;gap:8px}
+.edit-row select,.edit-row input{flex:1;min-width:120px}
+.edit-actions{display:flex;gap:8px;margin-top:2px}
+
+/* ---------- add row ---------- */
+.addrow{display:flex;gap:8px;margin-top:8px}
+.add{
+  flex:1;font-family:var(--sans);font-size:14px;color:var(--ink);background:transparent;
+  border:1px dashed var(--muted-line);border-radius:8px;padding:9px 11px;
+}
+.add::placeholder{color:var(--muted-text)}
+
+.empty{color:var(--muted-text);font-size:14px;font-style:italic;margin:8px 2px}
+
+/* ---------- stats / footer ---------- */
+.stats{
+  display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:26px 0 8px;
+  padding:14px 16px;background:var(--surface);border:1px solid var(--muted-line);
+  border-radius:var(--r);font-size:13.5px;color:var(--ink-soft);
+}
+.stats strong{color:var(--ink)}
+.foot{margin-top:14px;font-size:12px;color:var(--muted-text);line-height:1.6}
+.foot a{color:var(--ink-soft)}
+
+@media (max-width:560px){
+  .card{flex-direction:column;gap:8px}
+  .card-actions{width:100%;justify-content:flex-start}
+  .move{max-width:none;flex:1}
+  .subtotal{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+
+/* ===== two-phase additions ===== */
+.tabs{display:flex;align-items:stretch;gap:0;margin:20px 0 18px;border:1px solid var(--muted-line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.tab{flex:1;display:flex;flex-direction:column;gap:2px;align-items:flex-start;padding:12px 16px;background:transparent;border:0;border-right:1px solid var(--muted-line);cursor:pointer;text-align:left;font-family:var(--sans);color:var(--ink-soft);transition:background .15s,color .15s}
+.tab:last-child{border-right:0}
+.tab .n{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-text)}
+.tab .t{font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink-soft)}
+.tab .d{font-size:11.5px;color:var(--muted-text)}
+.tab.active{background:var(--surface-2)}
+.tab.active .t{color:var(--ink)}
+.tab.active .n{color:var(--accent)}
+.tab:hover:not(.active){background:var(--surface-2)}
+
+.view-intro{font-size:14.5px;color:var(--ink-soft);margin:2px 2px 14px;max-width:60ch}
+
+/* prompt deck */
+.prompt-card{background:var(--surface);border:1px solid var(--muted-line);border-radius:var(--r);padding:18px 18px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.prompt-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.prompt-kicker{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.prompt-count{font-family:var(--mono);font-size:11px;color:var(--muted-text)}
+.prompt-q{font-family:var(--serif);font-style:italic;font-size:clamp(19px,3.4vw,24px);line-height:1.3;color:var(--ink);margin:0 0 14px;min-height:2.1em}
+.prompt-actions{display:flex;justify-content:flex-end}
+
+/* capture row */
+.capture{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.capture-input{flex:1;min-width:200px;font-family:var(--sans);font-size:15px;color:var(--ink);background:var(--surface);border:1px solid var(--muted-line);border-radius:9px;padding:11px 13px}
+.capture-input:focus{outline:2px solid var(--accent);outline-offset:1px}
+
+/* segmented who control */
+.seg{display:inline-flex;border:1px solid var(--muted-line);border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.seg button{font-family:var(--sans);font-size:13px;color:var(--ink-soft);background:transparent;border:0;border-right:1px solid var(--muted-line);padding:9px 12px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff;font-weight:600}
+.edit .seg{align-self:flex-start}
+
+.dream-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 2px 8px}
+.dream-head h2{font-family:var(--serif);font-style:italic;font-size:22px;margin:0}
+.dream-count-wrap{font-size:13px;color:var(--muted-text)}
+
+.handoff{margin:16px 0 4px;text-align:center}
+.handoff .btn{font-size:14px;padding:10px 18px}
+
+/* time reference list */
+.ref-list{list-style:none;margin:6px 0 0;padding:0}
+.ref-list li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px dashed var(--muted-line);font-size:13.5px;color:var(--ink-soft)}
+.ref-list li:first-child{border-top:0}
+.ref-list .num{color:var(--ink);white-space:nowrap}
+.ref-note{margin-top:10px;font-size:12.5px;color:var(--muted-text)}
+
+/* bucket head extras */
+.energy{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-text);border:1px solid var(--muted-line);border-radius:20px;padding:2px 8px;align-self:center}
+.count{margin-left:auto;font-size:12.5px;color:var(--muted-text)}
+.empty.small{font-size:12.5px;margin:4px 2px}
+.f-rec{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-soft)}
+.f-rec input{width:15px;height:15px;accent-color:var(--accent)}
+
+/* ===== filters + shortlist/cull ===== */
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 2px 10px}
+.f-search{flex:1;min-width:170px;font-family:var(--sans);font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--muted-line);border-radius:8px;padding:8px 11px}
+.f-search:focus{outline:2px solid var(--accent);outline-offset:1px}
+.f-sel{font-family:var(--sans);font-size:13px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--muted-line);border-radius:8px;padding:8px 9px}
+.chip{font-family:var(--sans);font-size:13px;color:var(--ink-soft);background:var(--surface);border:1px solid var(--muted-line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.chip:hover{background:var(--surface-2)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cull-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 2px 12px}
+.cull-hint{font-size:12.5px;color:var(--muted-text)}
+#cull-btn:disabled{opacity:.45;cursor:not-allowed}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+
+.icon.star{font-size:16px;line-height:1;color:var(--muted-text);padding:2px 5px}
+.icon.star:hover{color:var(--accent)}
+.card.kept{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent),var(--shadow)}
+.card.kept .icon.star{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <p class="kicker">Time Bucket List</p>
+      <h1 class="title">Die with <em>Zero</em></h1>
+      <p class="ethos">Money isn&rsquo;t the constraint here &mdash; <strong>time and health are</strong>. First dream up everything you want to do. Then place each one in the season of life you can actually do it.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="exJSON">Export JSON</button>
+      <button type="button" class="btn" id="exCSV">Export CSV</button>
+      <button type="button" class="btn ghost" id="importBtn">Import</button>
+      <button type="button" class="btn ghost danger" id="resetBtn">Reset</button>
+      <input type="file" id="fileInput" accept=".json,.csv,application/json,text/csv" hidden />
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button type="button" class="tab active" id="tab-dream">
+      <span class="n">Phase 1</span><span class="t">Dream</span><span class="d">Capture everything, no filtering</span>
+    </button>
+    <button type="button" class="tab" id="tab-place">
+      <span class="n">Phase 2</span><span class="t">Place</span><span class="d">Drop each into a season</span>
+    </button>
+  </nav>
+
+  <!-- ============ DREAM ============ -->
+  <section id="view-dream">
+    <p class="view-intro">We&rsquo;ve loaded <strong>100 dreams most people reach for</strong> as a starting point. Treat it as raw clay: <strong>star the ones that are truly yours</strong>, add your own, then cut the rest. Use the prompts and filters to work through it. Order and realism come in Phase&nbsp;2.</p>
+
+    <details>
+      <summary>How to dream well</summary>
+      <div class="panel">
+        <ol class="guide-list">
+          <li><b>Set a timer, drop the filter.</b> Give it 15 minutes and write down everything &mdash; silly, epic, tiny. No editing for feasibility yet; anything can be cut later.</li>
+          <li><b>Money is off the table.</b> So is &ldquo;is this practical?&rdquo; Those questions belong to Phase&nbsp;2. Right now the only question is <em>do we want it?</em></li>
+          <li><b>Do it together and apart.</b> Capture each of your solo dreams and your shared ones &mdash; tag who each is for, then look for the overlaps.</li>
+          <li><b>Mix epic with small and local.</b> A once-in-a-lifetime trek and a Saturday you keep meaning to have both belong here. Small wins keep the list alive.</li>
+          <li><b>Write the why.</b> A short reason makes an item real and helps you place it later. The why is the fuel.</li>
+          <li><b>Think across areas.</b> Travel, the body, a skill, people, making something, giving, a milestone, ordinary joys. The prompt deck rotates through these.</li>
+        </ol>
+      </div>
+    </details>
+
+    <div class="prompt-card">
+      <div class="prompt-top">
+        <span class="prompt-kicker">Need a spark?</span>
+        <span class="prompt-count" id="prompt-count">01 / 18</span>
+      </div>
+      <p class="prompt-q" id="prompt-q">&nbsp;</p>
+      <div class="prompt-actions"><button type="button" class="btn ghost" id="prompt-next">Another prompt &rarr;</button></div>
+    </div>
+
+    <div class="capture">
+      <span id="capture-who"></span>
+      <input class="capture-input" id="capture-input" type="text" placeholder="Type a dream and press Enter&hellip;" autocomplete="off" />
+      <button type="button" class="btn add-btn" id="capture-add">Add</button>
+    </div>
+
+    <details>
+      <summary>How long things take (rough, real-world)</summary>
+      <div class="panel">
+        <ul class="ref-list" id="timeref"></ul>
+        <p class="ref-note">Use these to estimate the time each dream needs &mdash; you&rsquo;ll set a duration on each card. Time, not money, is what each season has a limited supply of.</p>
+      </div>
+    </details>
+
+    <div class="dream-head">
+      <h2>Your dreams</h2>
+      <span class="dream-count-wrap">showing <span class="num" id="dream-shown">0</span> of <span class="num" id="dream-total">0</span></span>
+    </div>
+    <div class="filters">
+      <input id="f-q" class="f-search" type="text" placeholder="Search dreams&hellip;" autocomplete="off" />
+      <select id="f-cat" class="f-sel"></select>
+      <select id="f-who" class="f-sel"></select>
+      <select id="f-int" class="f-sel">
+        <option value="">Any intensity</option>
+        <option value="high">Physical</option>
+        <option value="med">Moderate</option>
+        <option value="low">Easy</option>
+      </select>
+      <button type="button" class="chip" id="f-keep">&#9733; Shortlist</button>
+      <button type="button" class="chip" id="f-clear">Clear</button>
+    </div>
+    <div class="cull-row">
+      <span class="cull-hint">Star what&rsquo;s truly yours &mdash; then cut the rest in one move.</span>
+      <button type="button" class="btn ghost danger" id="cull-btn">Keep only my shortlist (0)</button>
+    </div>
+    <div class="cards" id="dream-list"></div>
+
+    <div class="handoff" id="handoff">
+      <button type="button" class="btn" id="handoff-btn">Place these across your years &rarr;</button>
+    </div>
+  </section>
+
+  <!-- ============ PLACE ============ -->
+  <section id="view-place" style="display:none">
+    <details id="setup">
+      <summary>Setup &mdash; your seasons</summary>
+      <div class="panel">
+        <div class="setup-grid">
+          <div class="field"><label for="nameA">Name</label><input id="nameA" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="ageA">Age now</label><input id="ageA" class="num" type="number" min="0" max="110" /></div>
+          <div class="field"><label for="nameB">Partner&rsquo;s name</label><input id="nameB" type="text" autocomplete="off" /></div>
+          <div class="field"><label for="ageB">Their age now</label><input id="ageB" class="num" type="number" min="0" max="110" /></div>
+          <div class="field"><label for="horizon">Plan until your age</label><input id="horizon" class="num" type="number" min="1" max="120" /></div>
+          <div class="field"><label for="step">Season length</label>
+            <select id="step"><option value="10">10 years</option><option value="5">5 years</option></select>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary>How to place them</summary>
+      <div class="panel">
+        <ol class="guide-list">
+          <li><b>Match each dream to the season it fits.</b> Drop it into the years when your health, energy and life make it not just possible but <em>good</em>.</li>
+          <li><b>Front-load the physical.</b> Health only declines. A trek at 40 and a trek at 70 aren&rsquo;t the same trek &mdash; a <code>&#9650; sooner?</code> flag appears when a physical dream lands late.</li>
+          <li><b>Respect the phases.</b> Roughly: <b>go-go</b> years (peak energy), then <b>slow-go</b> (gentler, more local, ~75&ndash;85), then <b>no-go</b> (home and comfort, ~85+). Each season is tagged with where it falls.</li>
+          <li><b>People have windows too.</b> Parents, kids, friends &mdash; some experiences only work in one season of <em>their</em> lives. Place those on their clock, not just yours.</li>
+          <li><b>Don&rsquo;t over-stuff one season.</b> Each has a fixed number of weekends. If a decade is crammed, move something earlier &mdash; sooner is almost always better than later.</li>
+          <li><b>Revisit it.</b> Interests change and new people arrive; redo this every few years.</li>
+        </ol>
+      </div>
+    </details>
+
+    <div id="someday"></div>
+    <div id="buckets"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <p class="foot">
+    Phases and prompts grounded in Bill Perkins&rsquo; <em>Die with Zero</em> (time-bucketing, memory dividends, front-loading health) plus the go-go/slow-go/no-go retirement model and bucket-list brainstorming research. Independent tool, not affiliated with the book.<br>
+    Your plan lives in this browser only &mdash; export a copy to keep it, move it between devices, or edit it later.
+  </p>
+
+</div>
+<script>/* Time Bucket List — Die With Zero. Two phases, 100 seed dreams, filtering. Vanilla, offline. */
+(function () {
+  "use strict";
+
+  var CATEGORIES = [
+    "", "Travel & places", "Adventure & thrill", "Health & body", "Skill & mastery",
+    "People & relationships", "Creative & expression", "Giving & legacy",
+    "Career & ventures", "Milestones", "Everyday joy"
+  ];
+  var INTENSITY = { "": "—", low: "easy on the body", med: "moderate", high: "physical" };
+  var DURATIONS = [
+    ["", "How long? —"], ["hours", "A few hours"], ["day", "A day"], ["weekend", "A weekend"],
+    ["week", "About a week"], ["weeks", "A few weeks"], ["month", "A month or more"],
+    ["practice", "Months of practice"], ["ongoing", "Ongoing / recurring"]
+  ];
+  var DUR_SHORT = {
+    hours: "a few hrs", day: "a day", weekend: "a weekend", week: "~a week",
+    weeks: "a few weeks", month: "a month+", practice: "months of practice", ongoing: "ongoing"
+  };
+
+  var PROMPTS = [
+    "If you had one year left — but full health and energy — what would you make sure you did?",
+    "What would you do this decade if you knew you could not fail?",
+    "What did you love doing as a kid that you've quietly drifted away from?",
+    "When did you last feel completely alive, or full of awe? How do you get more of that?",
+    "Who do you want a specific memory with — before this chapter of their life, or yours, closes?",
+    "What's a skill or craft you'd love to actually be good at?",
+    "Where on earth do you most want to stand, in person?",
+    "What's something physical you want to do while your body still says yes?",
+    "What would a perfect ordinary week look like — and what's missing from your real one?",
+    "What's a trip the two of you keep talking about but have never booked?",
+    "What do you want to make or create that would outlast the making of it?",
+    "Who could you help or give to now, while it lands hardest for them?",
+    "What have you watched someone else do and thought, 'I wish that were me'?",
+    "What's on your list only because it would impress other people? (You can cross that one off.)",
+    "What's an easy, local thing you keep meaning to do and never have?",
+    "If work were paused for a year, how would the two of you actually spend it?",
+    "What will your future self thank you for not postponing?",
+    "What tradition would you want to start now and repeat every single year?"
+  ];
+
+  var TIMEREF = [
+    ["A weekend away", "2\u20133 days"],
+    ["Scuba certification (PADI Open Water)", "~3\u20134 days"],
+    ["A multi-day trek, e.g. the Inca Trail", "~4 days"],
+    ["A summit climb, e.g. Kilimanjaro", "~5\u20139 days"],
+    ["A long pilgrimage, e.g. the full Camino (~800\u202fkm)", "~5 weeks (last 100\u202fkm: 5\u20136 days)"],
+    ["Train for a first marathon (from a running base)", "~16\u201320 weeks"],
+    ["Learn an instrument enough to play real songs", "~6\u201312 months of practice"],
+    ["Conversational in an easier language", "~400\u2013600 hrs \u2248 1\u20131.5 yrs at an hour a day"],
+    ["A harder language (e.g. Japanese, Arabic)", "2\u20134\u00d7 the above"],
+    ["A mini-retirement / slow-travel stretch", "1\u201312 months"]
+  ];
+
+  // 100 seed dreams: [title, category, duration, intensity, recurring]
+  var SPECS = [
+    ["See the Northern Lights in person", "Travel & places", "week", "low", false],
+    ["Dive the Great Barrier Reef while it's still there", "Travel & places", "week", "med", false],
+    ["Take an epic road trip (New Zealand, Iceland, the US Southwest)", "Travel & places", "weeks", "low", false],
+    ["Ride the rails across Japan, season by season", "Travel & places", "week", "low", false],
+    ["Go on safari for the Great Migration in East Africa", "Travel & places", "week", "low", false],
+    ["Stand before a wonder of the world (Machu Picchu, Petra, the Pyramids)", "Travel & places", "week", "med", false],
+    ["Island-hop slowly through the Philippines or Indonesia", "Travel & places", "week", "low", false],
+    ["Spend a proper white Christmas somewhere it snows", "Travel & places", "week", "low", false],
+    ["Set foot on all seven continents (Antarctica included)", "Travel & places", "weeks", "low", false],
+    ["Take a great long train journey (Trans-Siberian, or a month across Europe)", "Travel & places", "month", "low", false],
+
+    ["Skydive at least once", "Adventure & thrill", "day", "high", false],
+    ["Get scuba certified and dive a world-class site", "Adventure & thrill", "week", "med", false],
+    ["Learn to surf and ride a real wave (Bali, Siargao)", "Adventure & thrill", "week", "med", false],
+    ["Summit a real mountain or do a high-altitude trek", "Adventure & thrill", "weeks", "high", false],
+    ["Take the leap: bungee jump or a giant swing", "Adventure & thrill", "hours", "high", false],
+    ["Go paragliding over somewhere beautiful", "Adventure & thrill", "hours", "med", false],
+    ["Get up close to a glacier or an active volcano", "Adventure & thrill", "week", "high", false],
+    ["Ride a multi-day cycling route", "Adventure & thrill", "weeks", "high", false],
+    ["Swim with whale sharks or manta rays", "Adventure & thrill", "day", "med", false],
+    ["Sleep out under the stars in a desert or true wilderness", "Adventure & thrill", "weekend", "low", false],
+
+    ["Run a marathon — together", "Health & body", "weeks", "high", false],
+    ["Finish a triathlon or an obstacle race", "Health & body", "weeks", "high", false],
+    ["Hit a strength milestone you didn't think you could", "Health & body", "practice", "med", false],
+    ["Get into the best shape of your life", "Health & body", "practice", "med", false],
+    ["Learn to free-dive and stay calm deep underwater", "Health & body", "practice", "med", false],
+    ["Do a full reset season: sleep, food and training dialled in", "Health & body", "month", "low", false],
+    ["Thru-hike a named long trail (or a big section of one)", "Health & body", "week", "high", false],
+    ["Take up a martial art and earn a belt", "Health & body", "practice", "med", false],
+    ["Run a destination race in another country", "Health & body", "week", "high", false],
+    ["Become a strong, confident open-water swimmer", "Health & body", "practice", "med", false],
+
+    ["Become genuinely conversational in a new language", "Skill & mastery", "practice", "low", false],
+    ["Cook one cuisine well enough to host a dinner party", "Skill & mastery", "practice", "low", false],
+    ["Learn an instrument well enough to play for friends", "Skill & mastery", "practice", "low", false],
+    ["Get good at photography and make a real photo book", "Skill & mastery", "practice", "low", false],
+    ["Do a performance driving or track day", "Skill & mastery", "weekend", "low", false],
+    ["Pull caf\u00e9-quality coffee at home", "Skill & mastery", "practice", "low", false],
+    ["Learn a partner dance, together", "Skill & mastery", "practice", "low", false],
+    ["Become a confident public speaker", "Skill & mastery", "practice", "low", false],
+    ["Pick up a hands-on craft (woodwork, ceramics, leather)", "Skill & mastery", "practice", "low", false],
+    ["Earn a certification in something you love (dive master, sommelier, yoga)", "Skill & mastery", "weeks", "low", false],
+
+    ["Throw a big party for a milestone birthday", "People & relationships", "weekend", "low", false],
+    ["Take each set of parents on a trip while they can travel", "People & relationships", "week", "low", false],
+    ["Have the wedding moment you actually want (or renew your vows)", "People & relationships", "weekend", "low", false],
+    ["Keep a friend reunion you never cancel", "People & relationships", "ongoing", "low", true],
+    ["Host a dinner-party series at home", "People & relationships", "day", "low", true],
+    ["Reconnect properly with a friend you've drifted from", "People & relationships", "day", "low", false],
+    ["Record your grandparents' and elders' stories before they're gone", "People & relationships", "weekend", "low", false],
+    ["Plan a multi-generational family trip", "People & relationships", "week", "low", false],
+    ["Show up for the big moments — weddings, births — without fail", "People & relationships", "ongoing", "low", true],
+    ["Start an annual trip with your closest friends", "People & relationships", "ongoing", "low", true],
+
+    ["Write and finish something real (a book, an essay, a script)", "Creative & expression", "practice", "low", false],
+    ["Start something you publish (a blog, podcast, or channel)", "Creative & expression", "practice", "low", false],
+    ["Make a piece of art good enough to hang on the wall", "Creative & expression", "weeks", "low", false],
+    ["Shoot and edit a proper travel film", "Creative & expression", "practice", "low", false],
+    ["Build something with your hands (furniture, a garden)", "Creative & expression", "weeks", "low", false],
+    ["Sing or perform at an open mic — fearlessly", "Creative & expression", "day", "low", false],
+    ["Keep a journal or a photo-a-day for a whole year", "Creative & expression", "ongoing", "low", true],
+    ["Invent a recipe that becomes 'yours'", "Creative & expression", "practice", "low", false],
+    ["Print a photo book of your years together", "Creative & expression", "weekend", "low", false],
+    ["Get a tattoo (or commission art) that means something", "Creative & expression", "day", "low", false],
+
+    ["Mentor someone younger in your field", "Giving & legacy", "ongoing", "low", true],
+    ["Volunteer hands-on for a cause you care about", "Giving & legacy", "ongoing", "low", true],
+    ["Fund someone's education or a real opportunity", "Giving & legacy", "day", "low", false],
+    ["Give meaningfully and anonymously, at least once", "Giving & legacy", "day", "low", false],
+    ["Help build something tangible (a community project)", "Giving & legacy", "week", "med", false],
+    ["Donate blood or register as an organ/marrow donor", "Giving & legacy", "hours", "low", true],
+    ["Use your skills pro bono for a good cause", "Giving & legacy", "weeks", "low", false],
+    ["Set up a yearly giving tradition as a couple", "Giving & legacy", "ongoing", "low", true],
+    ["Join a tree-planting or reef-restoration trip", "Giving & legacy", "week", "med", false],
+    ["Travel in a way that leaves a place better than you found it", "Giving & legacy", "week", "low", false],
+
+    ["Start a business or venture of your own", "Career & ventures", "ongoing", "low", false],
+    ["Take a sabbatical or mini-retirement", "Career & ventures", "month", "low", false],
+    ["Live and work abroad for a year", "Career & ventures", "month", "low", false],
+    ["Reach the top of your craft, or a role you're proud of", "Career & ventures", "ongoing", "low", false],
+    ["Build an income stream independent of your job", "Career & ventures", "ongoing", "low", false],
+    ["Give a talk at a conference, or teach a class", "Career & ventures", "day", "low", false],
+    ["Ship something you built that real people use", "Career & ventures", "ongoing", "low", false],
+    ["Negotiate the working life you actually want", "Career & ventures", "month", "low", false],
+    ["Back or advise a venture you believe in", "Career & ventures", "day", "low", false],
+    ["Reach the point where work is optional", "Career & ventures", "ongoing", "low", false],
+
+    ["Buy or build a home that's truly yours", "Milestones", "month", "low", false],
+    ["Decide, together, on whether to start a family", "Milestones", "ongoing", "low", false],
+    ["Reach a big anniversary and mark it properly", "Milestones", "day", "low", false],
+    ["Create a 'base' you'll return to for life", "Milestones", "ongoing", "low", false],
+    ["Reach a personal best you've worked years for", "Milestones", "ongoing", "low", false],
+    ["Become completely debt-free", "Milestones", "ongoing", "low", false],
+    ["Get the grown-up admin done: will, insurance, plans", "Milestones", "day", "low", false],
+    ["Have a second home somewhere you love", "Milestones", "month", "low", false],
+    ["Take the same photo in one spot every year", "Milestones", "hours", "low", true],
+    ["Give back as much as you've been given", "Milestones", "ongoing", "low", false],
+
+    ["Find your perfect local food-and-coffee ritual", "Everyday joy", "hours", "low", true],
+    ["Watch a sunrise from somewhere special, on purpose", "Everyday joy", "hours", "low", false],
+    ["Finally read the books you keep meaning to", "Everyday joy", "ongoing", "low", true],
+    ["Grow something you can actually eat", "Everyday joy", "practice", "low", false],
+    ["Protect a weekly date night, no matter what", "Everyday joy", "hours", "low", true],
+    ["Take a tech-free weekend in nature, regularly", "Everyday joy", "weekend", "low", true],
+    ["Perfect the home version of your favourite dish", "Everyday joy", "practice", "low", false],
+    ["Make your home a place you love being in", "Everyday joy", "weeks", "low", false],
+    ["Adopt or care for a pet together", "Everyday joy", "ongoing", "low", false],
+    ["Keep a 'done' list of memories and reread it each year", "Everyday joy", "ongoing", "low", true]
+  ];
+
+  var STOPS = ["#e0913f", "#d6a93e", "#a7a052", "#6f9472", "#4f8493", "#4d6699", "#574c86"];
+
+  // ---------- helpers ----------
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function uid() { state._seq = (state._seq || 0) + 1; return "i" + Date.now().toString(36) + state._seq; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+  function hexToRgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function rgbToHex(r) { return "#" + r.map(function (v) { var s = Math.round(v).toString(16); return s.length < 2 ? "0" + s : s; }).join(""); }
+  function lerpColor(f) {
+    f = clamp(f, 0, 1); var seg = f * (STOPS.length - 1), i = Math.floor(seg), t = seg - i;
+    if (i >= STOPS.length - 1) return STOPS[STOPS.length - 1];
+    var a = hexToRgb(STOPS[i]), b = hexToRgb(STOPS[i + 1]);
+    return rgbToHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);
+  }
+  function seasonName(age) {
+    if (age < 30) return "Foundations"; if (age < 40) return "Momentum"; if (age < 50) return "Prime";
+    if (age < 60) return "Harvest"; if (age < 70) return "Liberation"; if (age < 80) return "Reflection";
+    return "Legacy";
+  }
+  function energyLabel(a) {
+    if (a < 50) return "peak years"; if (a < 65) return "strong years"; if (a < 75) return "go-go years";
+    if (a < 85) return "slow-go years"; return "no-go years";
+  }
+
+  // ---------- state ----------
+  var SAVE_KEY = "twb.diewithzero.v3";
+  var captureWho = "both";
+  var state = defaults();
+
+  function seedItems() {
+    return SPECS.map(function (s, i) {
+      return { id: "d" + (i + 1), title: s[0], who: "both", bucket: "someday", category: s[1], duration: s[2], intensity: s[3], recurring: s[4], keep: false, why: "" };
+    });
+  }
+  function defaults() {
+    var yr = new Date().getFullYear();
+    return {
+      _seq: 0, view: "dream",
+      people: { a: { name: "You", age: 29 }, b: { name: "Partner", age: 29 } },
+      horizonAge: 90, step: 10, startYear: yr,
+      ui: { editingId: null, promptIndex: 0, filter: { q: "", cat: "", who: "", inten: "", keep: false } },
+      items: seedItems()
+    };
+  }
+  function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { var s = JSON.parse(raw); if (s && s.people && s.items) { state = s; state.ui = state.ui || {}; state.ui.filter = state.ui.filter || { q: "", cat: "", who: "", inten: "", keep: false }; state.view = state.view || "dream"; } }
+    } catch (e) {}
+  }
+
+  // ---------- buckets ----------
+  function buildBuckets() {
+    var s = state, res = [], aA = +s.people.a.age, aB = +s.people.b.age, yr = +s.startYear, g = 0;
+    while (aA < s.horizonAge && g < 40) {
+      g++; var span = Math.min(s.step, s.horizonAge - aA);
+      res.push({ id: "age-" + aA, ageA: aA, endA: aA + span, ageB: aB, endB: aB + span, year: yr, endYear: yr + span });
+      aA += span; aB += span; yr += span;
+    }
+    var n = res.length;
+    res.forEach(function (b, i) { b.color = lerpColor(n <= 1 ? 0 : i / (n - 1)); });
+    return res;
+  }
+  function bucketById(buckets, id) { for (var i = 0; i < buckets.length; i++) if (buckets[i].id === id) return buckets[i]; return null; }
+
+  // ---------- shared rendering ----------
+  function whoLabel(w) { return w === "a" ? state.people.a.name : w === "b" ? state.people.b.name : "Both"; }
+  function segWho(value, cls) {
+    var opts = [["both", "Both"], ["a", state.people.a.name], ["b", state.people.b.name]];
+    return '<div class="seg ' + cls + '">' + opts.map(function (p) {
+      return '<button type="button" data-who="' + p[0] + '" class="' + (p[0] === value ? "on" : "") + '">' + esc(p[1]) + "</button>";
+    }).join("") + "</div>";
+  }
+  function moveOptions(buckets, current) {
+    var out = '<option value="someday"' + (current === "someday" ? " selected" : "") + ">Someday (unplaced)</option>";
+    buckets.forEach(function (b) {
+      out += '<option value="' + b.id + '"' + (current === b.id ? " selected" : "") + ">" + esc(seasonName(b.ageA)) + " \u00b7 ages " + b.ageA + "\u2013" + b.endA + "</option>";
+    });
+    return out;
+  }
+
+  function cardHTML(item, buckets, ctx) {
+    if (state.ui.editingId === item.id) return editFormHTML(item, buckets, ctx);
+    var bucket = item.bucket && item.bucket !== "someday" ? bucketById(buckets, item.bucket) : null;
+    var olderStart = bucket ? Math.max(bucket.ageA, bucket.ageB) : 0;
+    var nudge = item.intensity === "high" && olderStart >= 60;
+
+    var meta = ['<span class="who">' + esc(whoLabel(item.who)) + "</span>"];
+    if (item.category) meta.push('<span class="tag">' + esc(item.category) + "</span>");
+    if (item.duration && DUR_SHORT[item.duration]) meta.push('<span class="num">' + esc(DUR_SHORT[item.duration]) + "</span>");
+    if (item.intensity) meta.push("<span>" + esc(INTENSITY[item.intensity]) + "</span>");
+    if (item.recurring) meta.push('<span title="A recurring tradition">\u21ba recurring</span>');
+
+    var actions = "";
+    if (ctx === "dream") actions += '<button type="button" class="icon star" data-act="keep" title="Shortlist this">' + (item.keep ? "\u2605" : "\u2606") + "</button>";
+    if (ctx === "place") actions += '<select class="move" data-act="move" aria-label="Move to season">' + moveOptions(buckets, item.bucket) + "</select>";
+    actions += '<button type="button" class="icon" data-act="edit">edit</button><button type="button" class="icon" data-act="del">remove</button>';
+
+    return '<article class="card' + (ctx === "dream" && item.keep ? " kept" : "") + '" data-id="' + item.id + '">' +
+        '<div class="card-body">' +
+          '<div class="card-title">' + esc(item.title) +
+            (nudge ? ' <span class="warn" title="Physical, placed late \u2014 health favours an earlier season.">\u25B2 sooner?</span>' : "") + "</div>" +
+          (item.why ? '<div class="card-note">' + esc(item.why) + "</div>" : "") +
+          '<div class="card-meta">' + meta.join('<span class="dotsep">\u00b7</span>') + "</div>" +
+        "</div>" +
+        '<div class="card-actions">' + actions + "</div>" +
+      "</article>";
+  }
+
+  function editFormHTML(item, buckets, ctx) {
+    function sel(list, val, isPair) {
+      return list.map(function (c) {
+        var v = isPair ? c[0] : c, lab = isPair ? c[1] : (c === "" ? "No category" : c);
+        return '<option value="' + esc(v) + '"' + (v === val ? " selected" : "") + ">" + esc(lab) + "</option>";
+      }).join("");
+    }
+    return '<article class="card editing" data-id="' + item.id + '">' +
+        '<div class="edit">' +
+          '<input class="f-title" type="text" value="' + esc(item.title) + '" placeholder="What is the experience?" />' +
+          segWho(item.who, "f-who") +
+          '<div class="edit-row">' +
+            '<select class="f-cat">' + sel(CATEGORIES, item.category) + "</select>" +
+            '<select class="f-dur">' + sel(DURATIONS, item.duration, true) + "</select>" +
+            '<select class="f-int">' + sel([["", "Intensity \u2014"], ["low", "Easy on the body"], ["med", "Moderate"], ["high", "Physical"]], item.intensity, true) + "</select>" +
+          "</div>" +
+          (ctx === "place" ? '<div class="edit-row"><select class="f-bucket">' + moveOptions(buckets, item.bucket) + "</select></div>" : "") +
+          '<label class="f-rec"><input type="checkbox" class="f-recbox"' + (item.recurring ? " checked" : "") + " /> Recurring tradition</label>" +
+          '<input class="f-note" type="text" value="' + esc(item.why || "") + '" placeholder="Why it matters (optional) \u2014 the why is the fuel" />' +
+          '<div class="edit-actions"><button type="button" class="btn" data-act="save">Save</button>' +
+          '<button type="button" class="btn ghost" data-act="cancel">Cancel</button></div>' +
+        "</div></article>";
+  }
+
+  // ---------- DREAM ----------
+  function updatePrompt() {
+    var q = $("#prompt-q"), c = $("#prompt-count");
+    if (q) q.textContent = PROMPTS[state.ui.promptIndex];
+    if (c) c.textContent = String(state.ui.promptIndex + 1).padStart(2, "0") + " / " + PROMPTS.length;
+  }
+  function populateFilters() {
+    var f = state.ui.filter;
+    var cat = '<option value="">All areas</option>' + CATEGORIES.slice(1).map(function (c) {
+      return '<option value="' + esc(c) + '"' + (c === f.cat ? " selected" : "") + ">" + esc(c) + "</option>";
+    }).join("");
+    $("#f-cat").innerHTML = cat;
+    var who = [["", "Anyone"], ["both", "Both"], ["a", state.people.a.name], ["b", state.people.b.name]].map(function (p) {
+      return '<option value="' + p[0] + '"' + (p[0] === f.who ? " selected" : "") + ">" + esc(p[1]) + "</option>";
+    }).join("");
+    $("#f-who").innerHTML = who;
+    $("#f-int").value = f.inten;
+    $("#f-q").value = f.q;
+    $("#f-keep").classList.toggle("on", !!f.keep);
+  }
+  function filtered() {
+    var f = state.ui.filter, q = f.q.trim().toLowerCase();
+    return state.items.filter(function (it) {
+      if (q && (it.title + " " + (it.why || "")).toLowerCase().indexOf(q) < 0) return false;
+      if (f.cat && it.category !== f.cat) return false;
+      if (f.who && it.who !== f.who) return false;
+      if (f.inten && it.intensity !== f.inten) return false;
+      if (f.keep && !it.keep) return false;
+      return true;
+    });
+  }
+  function renderDreamList() {
+    var buckets = buildBuckets(), list = filtered();
+    $("#dream-list").innerHTML = list.length
+      ? list.map(function (it) { return cardHTML(it, buckets, "dream"); }).join("")
+      : '<p class="empty">No dreams match these filters. <button type="button" class="linkbtn" id="f-clear2">Clear filters</button></p>';
+    $("#dream-shown").textContent = list.length;
+    $("#dream-total").textContent = state.items.length;
+    var kept = state.items.filter(function (i) { return i.keep; }).length;
+    var cull = $("#cull-btn");
+    cull.textContent = "Keep only my shortlist (" + kept + ")";
+    cull.disabled = kept === 0 || kept === state.items.length;
+    $("#handoff").style.display = state.items.length ? "" : "none";
+    var c2 = $("#f-clear2"); if (c2) c2.addEventListener("click", clearFilters);
+  }
+  function renderDream() { updatePrompt(); $("#capture-who").innerHTML = segWho(captureWho, "cap-who"); populateFilters(); renderDreamList(); }
+  function clearFilters() {
+    state.ui.filter = { q: "", cat: "", who: "", inten: "", keep: false };
+    populateFilters(); renderDreamList();
+  }
+
+  // ---------- PLACE ----------
+  function renderPlace() {
+    var buckets = buildBuckets(), valid = {}; buckets.forEach(function (b) { valid[b.id] = true; });
+    var byBucket = {}, someday = [];
+    state.items.forEach(function (it) { if (it.bucket && valid[it.bucket]) (byBucket[it.bucket] = byBucket[it.bucket] || []).push(it); else someday.push(it); });
+
+    $("#someday").innerHTML = '<section class="someday">' +
+      '<div class="someday-head"><h2>Someday</h2><span class="hint">Unplaced dreams (' + someday.length + '). Drop each into the season that fits your health, time and life then.</span></div>' +
+      '<div class="cards">' +
+      (someday.length ? someday.map(function (it) { return cardHTML(it, buckets, "place"); }).join("")
+        : '<p class="empty">Everything\u2019s placed. Add more in <b>Dream</b> anytime.</p>') +
+      "</div></section>";
+
+    var rail = buckets.length ? '<div class="rail" style="background:linear-gradient(to bottom,' + buckets[0].color + "," + buckets[buckets.length - 1].color + ')"></div>' : "";
+    var bHTML = rail + buckets.map(function (b) {
+      var its = byBucket[b.id] || [], energy = energyLabel(Math.max(b.ageA, b.ageB));
+      return '<section class="bucket" data-bucket="' + b.id + '">' +
+          '<span class="node" style="background:' + b.color + '"></span>' +
+          '<div class="bucket-head"><h2 class="season">' + esc(seasonName(b.ageA)) + "</h2>" +
+            '<span class="energy">' + esc(energy) + "</span>" +
+            '<div class="span"><span class="num">' + b.ageA + "\u2013" + b.endA + "</span> " + esc(state.people.a.name) +
+              ' <span class="dotsep">\u00b7</span> <span class="num">' + b.ageB + "\u2013" + b.endB + "</span> " + esc(state.people.b.name) +
+              ' <span class="dotsep">\u00b7</span> <span class="num years">' + b.year + "\u2013" + b.endYear + "</span></div>" +
+            '<div class="count">' + (its.length ? '<span class="num">' + its.length + "</span> here" : "") + "</div></div>" +
+          '<div class="cards">' + its.map(function (it) { return cardHTML(it, buckets, "place"); }).join("") +
+          (its.length ? "" : '<p class="empty small">Empty for now.</p>') + "</div></section>";
+    }).join("");
+    if (!buckets.length) bHTML = '<p class="empty">Open <b>Setup</b> and set your ages to draw the seasons.</p>';
+    $("#buckets").innerHTML = bHTML;
+
+    var total = state.items.length, placed = total - someday.length;
+    var you = state.items.filter(function (i) { return i.who === "a"; }).length;
+    var partner = state.items.filter(function (i) { return i.who === "b"; }).length;
+    var both = state.items.filter(function (i) { return i.who === "both"; }).length;
+    $("#stats").innerHTML =
+      '<span><strong class="num">' + placed + "</strong> placed</span>" +
+      '<span class="dotsep">\u00b7</span><span><strong class="num">' + someday.length + "</strong> in Someday</span>" +
+      '<span class="dotsep">\u00b7</span><span><strong class="num">' + buckets.length + "</strong> seasons</span>" +
+      '<span class="dotsep">\u00b7</span><span>' + esc(state.people.a.name) + ' <span class="num">' + you + "</span></span>" +
+      '<span class="dotsep">\u00b7</span><span>' + esc(state.people.b.name) + ' <span class="num">' + partner + "</span></span>" +
+      '<span class="dotsep">\u00b7</span><span>Both <span class="num">' + both + "</span></span>";
+  }
+
+  function renderView() {
+    var dream = state.view === "dream";
+    $("#tab-dream").classList.toggle("active", dream);
+    $("#tab-place").classList.toggle("active", !dream);
+    $("#view-dream").style.display = dream ? "" : "none";
+    $("#view-place").style.display = dream ? "none" : "";
+    if (dream) renderDream(); else renderPlace();
+  }
+
+  // ---------- mutations ----------
+  function findItem(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
+  function addItem(bucket, title, who) {
+    title = (title || "").trim(); if (!title) return;
+    state.items.unshift({ id: uid(), title: title, who: who || "both", bucket: bucket, category: "", duration: "", intensity: "", recurring: false, keep: true, why: "" });
+    save(); renderView();
+  }
+  function saveEdit(card) {
+    var it = findItem(card.getAttribute("data-id")); if (!it) return;
+    it.title = ($(".f-title", card).value || "").trim() || it.title;
+    var on = $(".f-who .on", card); if (on) it.who = on.getAttribute("data-who");
+    it.category = $(".f-cat", card).value; it.duration = $(".f-dur", card).value; it.intensity = $(".f-int", card).value;
+    it.recurring = $(".f-recbox", card).checked;
+    var bsel = $(".f-bucket", card); if (bsel) it.bucket = bsel.value;
+    it.why = ($(".f-note", card).value || "").trim();
+    state.ui.editingId = null; save(); renderView();
+  }
+
+  // ---------- settings ----------
+  function syncSettings() {
+    $("#nameA").value = state.people.a.name; $("#nameB").value = state.people.b.name;
+    $("#ageA").value = state.people.a.age; $("#ageB").value = state.people.b.age;
+    $("#horizon").value = state.horizonAge; $("#step").value = String(state.step);
+  }
+  function readSettings() {
+    var p = state.people;
+    p.a.name = ($("#nameA").value || "You").trim() || "You";
+    p.b.name = ($("#nameB").value || "Partner").trim() || "Partner";
+    var aa = parseInt($("#ageA").value, 10); if (!isNaN(aa)) p.a.age = clamp(aa, 0, 110);
+    var ab = parseInt($("#ageB").value, 10); if (!isNaN(ab)) p.b.age = clamp(ab, 0, 110);
+    var h = parseInt($("#horizon").value, 10); if (!isNaN(h)) state.horizonAge = clamp(h, p.a.age + 1, 120);
+    state.step = parseInt($("#step").value, 10) === 5 ? 5 : 10;
+    syncSettings(); save(); renderView();
+  }
+
+  // ---------- export / import ----------
+  function download(name, text, type) {
+    var b = new Blob([text], { type: type }), u = URL.createObjectURL(b), a = document.createElement("a");
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(u); }, 0);
+  }
+  function stamp() { return new Date().toISOString().slice(0, 10); }
+  function exportJSON() { download("time-buckets-" + stamp() + ".json", JSON.stringify(state, null, 2), "application/json"); }
+  function csvCell(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCSV() {
+    var buckets = buildBuckets(), bmap = {}; buckets.forEach(function (b) { bmap[b.id] = b; });
+    var head = ["who", "bucketId", "season", "ages", "years", "title", "category", "duration", "intensity", "recurring", "shortlisted", "why"];
+    var rows = [head.join(",")];
+    state.items.forEach(function (it) {
+      var b = bmap[it.bucket], season = b ? seasonName(b.ageA) : "Someday";
+      var ages = b ? (b.ageA + "-" + b.endA + " / " + b.ageB + "-" + b.endB) : "";
+      var years = b ? (b.year + "-" + b.endYear) : "";
+      rows.push([it.who, it.bucket || "someday", season, ages, years, it.title, it.category, it.duration, it.intensity, it.recurring ? "yes" : "", it.keep ? "yes" : "", it.why].map(csvCell).join(","));
+    });
+    download("time-buckets-" + stamp() + ".csv", rows.join("\r\n"), "text/csv");
+  }
+  function parseCSV(text) {
+    var rows = [], row = [], f = "", i = 0, q = false, c;
+    while (i < text.length) {
+      c = text[i];
+      if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else { if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n") { row.push(f); rows.push(row); row = []; f = ""; } else if (c === "\r") {} else f += c; }
+      i++;
+    }
+    if (f.length || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  function importCSV(text) {
+    var rows = parseCSV(text).filter(function (r) { return r.length && r.join("").trim() !== ""; });
+    if (!rows.length) return alert("That CSV looked empty.");
+    var header = rows[0].map(function (h) { return h.trim().toLowerCase(); }), idx = {};
+    header.forEach(function (h, i) { idx[h] = i; });
+    var names = { you: "a", both: "both" };
+    names[state.people.a.name.toLowerCase()] = "a"; names[state.people.b.name.toLowerCase()] = "b";
+    var added = [];
+    for (var r = 1; r < rows.length; r++) {
+      var row = rows[r], get = function (k) { return idx[k] != null ? (row[idx[k]] || "").trim() : ""; };
+      var title = get("title"); if (!title) continue;
+      var who = get("who").toLowerCase();
+      if (who !== "a" && who !== "b" && who !== "both") who = names[get("person").toLowerCase()] || "both";
+      var dur = get("duration").toLowerCase(), inten = get("intensity").toLowerCase();
+      added.push({
+        id: uid(), title: title, who: who, bucket: get("bucketid") || "someday", category: get("category"),
+        duration: DURATIONS.some(function (d) { return d[0] === dur; }) ? dur : "",
+        intensity: ["low", "med", "high"].indexOf(inten) >= 0 ? inten : "",
+        recurring: /^(yes|true|1)$/i.test(get("recurring")), keep: /^(yes|true|1)$/i.test(get("shortlisted")), why: get("why")
+      });
+    }
+    if (!added.length) return alert("No rows with a title were found.");
+    if (confirm("Import " + added.length + " experiences?\n\nOK = add to your list\nCancel = replace everything")) state.items = state.items.concat(added);
+    else state.items = added;
+    save(); renderView();
+  }
+  function importJSON(text) {
+    var s; try { s = JSON.parse(text); } catch (e) { return alert("That file isn't valid JSON."); }
+    if (!s || !s.people || !s.items) return alert("That JSON doesn't look like a saved plan.");
+    state = s; state.ui = state.ui || {}; state.ui.filter = state.ui.filter || { q: "", cat: "", who: "", inten: "", keep: false }; state.view = state.view || "dream";
+    syncSettings(); save(); renderView();
+  }
+  function handleFile(file) {
+    var rd = new FileReader();
+    rd.onload = function () { var t = String(rd.result); if (/\.csv$/i.test(file.name) || (!/\.json$/i.test(file.name) && t.trim()[0] !== "{")) importCSV(t); else importJSON(t); };
+    rd.readAsText(file);
+  }
+
+  // ---------- events ----------
+  function wire() {
+    $("#tab-dream").addEventListener("click", function () { state.view = "dream"; state.ui.editingId = null; save(); renderView(); });
+    $("#tab-place").addEventListener("click", function () { state.view = "place"; state.ui.editingId = null; save(); renderView(); });
+    $("#handoff-btn").addEventListener("click", function () { state.view = "place"; save(); renderView(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
+    $("#prompt-next").addEventListener("click", function () {
+      var n = state.ui.promptIndex; while (PROMPTS.length > 1 && n === state.ui.promptIndex) n = Math.floor(Math.random() * PROMPTS.length);
+      state.ui.promptIndex = n; save(); updatePrompt();
+    });
+
+    var capInput = $("#capture-input");
+    $("#capture-who").addEventListener("click", function (e) { var b = e.target.closest("button[data-who]"); if (!b) return; captureWho = b.getAttribute("data-who"); $("#capture-who").innerHTML = segWho(captureWho, "cap-who"); });
+    $("#capture-add").addEventListener("click", function () { addItem("someday", capInput.value, captureWho); capInput.value = ""; capInput.focus(); });
+    capInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addItem("someday", capInput.value, captureWho); capInput.value = ""; } });
+
+    // filters
+    $("#f-q").addEventListener("input", function () { state.ui.filter.q = this.value; save(); renderDreamList(); });
+    $("#f-cat").addEventListener("change", function () { state.ui.filter.cat = this.value; save(); renderDreamList(); });
+    $("#f-who").addEventListener("change", function () { state.ui.filter.who = this.value; save(); renderDreamList(); });
+    $("#f-int").addEventListener("change", function () { state.ui.filter.inten = this.value; save(); renderDreamList(); });
+    $("#f-keep").addEventListener("click", function () { state.ui.filter.keep = !state.ui.filter.keep; this.classList.toggle("on", state.ui.filter.keep); save(); renderDreamList(); });
+    $("#f-clear").addEventListener("click", clearFilters);
+    $("#cull-btn").addEventListener("click", function () {
+      var kept = state.items.filter(function (i) { return i.keep; });
+      if (!kept.length) return;
+      if (confirm("Remove the " + (state.items.length - kept.length) + " dreams you didn\u2019t shortlist, keeping your " + kept.length + "?\n\nExport first if you want the full list.")) {
+        state.items = kept; save(); renderView();
+      }
+    });
+
+    // delegated card actions
+    document.addEventListener("click", function (e) {
+      var seg = e.target.closest(".f-who button[data-who]");
+      if (seg) { var c0 = seg.closest(".card"); if (c0) { var on0 = c0.querySelector(".f-who .on"); if (on0) on0.classList.remove("on"); seg.classList.add("on"); return; } }
+      var btn = e.target.closest("[data-act]"); if (!btn) return;
+      var act = btn.getAttribute("data-act"), card = btn.closest(".card");
+      if (act === "keep") { var k = findItem(card.getAttribute("data-id")); if (k) { k.keep = !k.keep; save(); renderDreamList(); } }
+      else if (act === "edit") { state.ui.editingId = card.getAttribute("data-id"); renderView(); var t = $(".f-title", document); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+      else if (act === "cancel") { state.ui.editingId = null; renderView(); }
+      else if (act === "save") { saveEdit(card); }
+      else if (act === "del") { var id = card.getAttribute("data-id"), it = findItem(id); if (it && confirm("Remove \u201c" + it.title + "\u201d?")) { state.items = state.items.filter(function (x) { return x.id !== id; }); save(); renderView(); } }
+    });
+    document.addEventListener("change", function (e) {
+      var sel = e.target.closest('select[data-act="move"]'); if (!sel) return;
+      var card = sel.closest(".card"), it = findItem(card.getAttribute("data-id"));
+      if (it) { it.bucket = sel.value; save(); renderView(); }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      if (e.target.classList && (e.target.classList.contains("f-title") || e.target.classList.contains("f-note"))) { e.preventDefault(); saveEdit(e.target.closest(".card")); }
+    });
+
+    ["nameA", "nameB", "ageA", "ageB", "horizon", "step"].forEach(function (id) { $("#" + id).addEventListener("change", readSettings); });
+
+    $("#exJSON").addEventListener("click", exportJSON);
+    $("#exCSV").addEventListener("click", exportCSV);
+    var fi = $("#fileInput");
+    $("#importBtn").addEventListener("click", function () { fi.value = ""; fi.click(); });
+    fi.addEventListener("change", function () { if (fi.files[0]) handleFile(fi.files[0]); });
+    $("#resetBtn").addEventListener("click", function () { if (confirm("Reload the full 100-dream starting list? This replaces your current list \u2014 export first to keep a copy.")) { state = defaults(); syncSettings(); save(); renderView(); } });
+
+    $("#timeref").innerHTML = TIMEREF.map(function (p) { return '<li><span>' + esc(p[0]) + '</span><span class="num">' + esc(p[1]) + "</span></li>"; }).join("");
+  }
+
+  function init() { load(); syncSettings(); wire(); renderView(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
+})();
+</script>
+</body>
+</html>
